@@ -63,3 +63,18 @@
   border-color:rgba(0,217,255,.78)!important;
   box-shadow:0 0 0 3px rgba(0,217,255,.12),0 0 22px rgba(0,217,255,.08)!important;
 }
+
+/* Continue as Guest — premium Numelixa access card */
+.auth-modern .guest-access-section{width:100%;max-width:520px;margin:20px auto 0;animation:guest-rise .45s ease both}
+.auth-modern .guest-divider{display:flex;align-items:center;gap:12px;margin:0 2px 13px;color:#7186a4;font-size:10px;font-weight:850;letter-spacing:.16em}
+.auth-modern .guest-divider:before,.auth-modern .guest-divider:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,rgba(89,143,195,.35))}
+.auth-modern .guest-divider:after{background:linear-gradient(90deg,rgba(89,143,195,.35),transparent)}
+.auth-modern .guest-access-button{width:100%;min-height:76px;display:flex;align-items:center;gap:14px;padding:15px 17px;border:1px solid rgba(65,190,224,.34);border-radius:19px;background:linear-gradient(115deg,rgba(13,46,75,.94),rgba(24,30,67,.92));color:#f4fbff;text-align:left;box-shadow:0 14px 38px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.06);cursor:pointer;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.auth-modern .guest-access-button:hover:not(:disabled){transform:translateY(-2px);border-color:rgba(61,221,237,.72);box-shadow:0 18px 42px rgba(0,0,0,.28),0 0 24px rgba(0,201,224,.09)}
+.auth-modern .guest-access-button:disabled{opacity:.7;cursor:wait}
+.auth-modern .guest-access-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#2ed8df,#4c8cff 65%,#8164f5);color:#07172d;font-size:22px;font-weight:950;box-shadow:0 6px 20px rgba(40,184,230,.22)}
+.auth-modern .guest-access-button>span:nth-child(2){display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.auth-modern .guest-access-button b{font-size:15px;font-weight:850;letter-spacing:-.01em}
+.auth-modern .guest-access-button small{font-size:11px;line-height:1.45;color:#a9c1d9;font-weight:550}
+.auth-modern .guest-access-arrow{font-size:22px;color:#63dce8;font-weight:800}
+@keyframes guest-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
