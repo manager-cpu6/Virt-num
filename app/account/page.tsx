@@ -29,18 +29,18 @@ export default async function AccountPage(){
   <main className="account-premium-shell">
    <section className="account-profile-card"><div className="account-profile-glow"/>
     <div className="account-profile-top"><div className="account-avatar-premium">{initial}</div>
-     <div className="account-identity"><div className="account-name-row"><h1>{name}</h1>{user.verified_at&&<span className="account-verified" aria-label="Verified">✓</span>}</div><p>{user.email}</p><span className="account-member-pill">NUMELIXA MEMBER</span></div>
+     <div className="account-identity"><div className="account-name-row"><h1>{name}</h1>{user.verified_at&&<span className="account-verified" aria-label="Verified">✓</span>}</div><p>{user.email}</p><span className="account-member-pill">{user.guestAccount?"VERIFIED GUEST":"NUMELIXA MEMBER"}</span></div>
      <Link href="/account" className="account-edit-btn" aria-label="Account settings">•••</Link>
     </div>
-    <div className="account-profile-footer"><span>{user.merchantEnabled||user.role==="merchant"?"Merchant account":"Personal account"}</span><span>{user.verified_at?"Verified":"Verification required"}</span></div>
+    <div className="account-profile-footer"><span>{user.merchantEnabled||user.role==="merchant"?"Merchant account":"Personal account"}</span><span>{user.guestAccount?"Verified Guest":user.verified_at?"Verified":"Verification required"}</span></div>
    </section>
    <NumelixaIdCard publicId={user.publicId}/>
    <section className="account-wallet-card"><div className="account-wallet-orb"><span aria-hidden="true">＄</span></div>
     <div className="account-wallet-copy"><span>AVAILABLE BALANCE</span><strong>${balanceUsd}</strong><small>USD available to spend</small></div>
     <Link href="/wallet" className="account-wallet-action">Add funds <b>↗</b></Link>
    </section>
-   {!user.verified_at&&<section className="account-security-card"><div className="security-icon">!</div><div><b>Verify your email</b><small>Verification is required before purchasing a number.</small></div><Link href="/verify-email">Verify</Link></section>}
-   {user.verified_at&&<section className="account-security-card verified"><div className="security-icon">✓</div><div><b>Account verified</b><small>Your email is verified and your account is ready.</small></div><span>Secure</span></section>}
+   {!user.guestAccount&&!user.verified_at&&<section className="account-security-card"><div className="security-icon">!</div><div><b>Verify your email</b><small>Verification is required before purchasing a number.</small></div><Link href="/verify-email">Verify</Link></section>}
+   {user.guestAccount&&<section className="account-security-card verified"><div className="security-icon">✓</div><div><b>Verified Guest</b><small>Your guest access is active. Email verification is not required.</small></div><span>Guest access</span></section>}{!user.guestAccount&&user.verified_at&&<section className="account-security-card verified"><div className="security-icon">✓</div><div><b>Account verified</b><small>Your email is verified and your account is ready.</small></div><span>Secure</span></section>}
    <div className="account-section-title"><div><span>QUICK ACCESS</span><h2>Everything you need</h2></div></div>
    <section className="account-action-grid" aria-label="Quick access">
     {quick.map(item=><Link href={item.href} key={item.href} className={"account-action-card account-action-card--"+item.tone}>
