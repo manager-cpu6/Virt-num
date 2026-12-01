@@ -143,7 +143,7 @@ async function sessionUser(userId:string){
  // Mark legacy guest accounts verified as well as newly created ones.
  if(u.guestAccount===true&&!u.verifiedAt){
   const verifiedAt=u.guestCreatedAt||u.createdAt||new Date();
-  await users.updateOne({_id:u._id,guestAccount:true,verifiedAt:{$in:[null,{$exists:false}]}},{$set:{verifiedAt}});
+  await users.updateOne({_id:u._id,guestAccount:true,$or:[{verifiedAt:null},{verifiedAt:{$exists:false}}]},{$set:{verifiedAt}});
   u.verifiedAt=verifiedAt;
  }
  const publicId=await ensureNumelixaPublicId(String(u._id));
