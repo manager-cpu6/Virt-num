@@ -133,3 +133,48 @@
 }
 .auth-modern .google-signin-wrap{width:100%!important}
 .auth-modern .google-signin-button{width:100%!important}
+
+
+/* Google Identity Services: preserve one fixed pill frame while its label
+   follows Google's browser-language localization. Clip the provider iframe
+   to the same rounded frame so translated labels cannot square the corners. */
+.auth-modern .google-signin-wrap{
+  width:100%!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+}
+.auth-modern .google-signin-button{
+  width:100%!important;
+  max-width:360px!important;
+  min-height:52px!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  overflow:hidden!important;
+  border-radius:999px!important;
+  clip-path:inset(0 round 999px)!important;
+  background:#fff!important;
+  border:1px solid #d7dce5!important;
+  box-sizing:border-box!important;
+  isolation:isolate!important;
+}
+.auth-modern .google-signin-button iframe{
+  display:block!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-height:50px!important;
+  border:0!important;
+  border-radius:999px!important;
+}
+.auth-modern .google-signin-fallback{
+  width:100%!important;
+  max-width:360px!important;
+  min-height:52px!important;
+  border-radius:999px!important;
+  box-sizing:border-box!important;
+}
+@media(max-width:380px){
+  .auth-modern .google-signin-button,
+  .auth-modern .google-signin-fallback{max-width:100%!important}
+}
