@@ -5,7 +5,8 @@ import Link from "next/link";
 import AdminNotifications from "@/components/AdminNotifications";
 import AdminAppUpdate from "@/components/AdminAppUpdate";
 import AdminMobileAccess from "@/components/AdminMobileAccess";
-import AdminSecurity from "@/components/AdminSecurity";import AdminAuthMethods from "@/components/AdminAuthMethods";\nimport AdminGuestAccess from "@/components/AdminGuestAccess";
+import AdminSecurity from "@/components/AdminSecurity";import AdminAuthMethods from "@/components/AdminAuthMethods";
+import AdminGuestAccess from "@/components/AdminGuestAccess";
 import AdminSupport from "@/components/AdminSupport";
 import AdminHelpChat from "@/components/AdminHelpChat";
 import AdminSupportTeam from "@/components/AdminSupportTeam";
@@ -135,7 +136,8 @@ export default function AdminPanel(){
   {tab==="ebirr"&&<Table title="eBirr Ethiopia"><p className="admin-help">Control eBirr checkout availability, the ETB per USD rate, the receiving number, SMS device pairing and customer payment verification.</p><a href="/admin/ebirr" className="primary-btn" style={{display:"inline-flex",textDecoration:"none",alignItems:"center",justifyContent:"center"}}>Open eBirr controls →</a></Table>}
   {tab==="pricing"&&stats&&<PricingForm stats={stats} onSave={saveSettings}/>}
   {tab==="notifications"&&<AdminNotifications/>}
-  {tab==="authentication"&&<AdminAuthMethods/>}\n  {tab==="guest access"&&<AdminGuestAccess/>}
+  {tab==="authentication"&&<AdminAuthMethods/>}
+  {tab==="guest access"&&<AdminGuestAccess/>}
   {tab==="app updates"&&<AdminAppUpdate/>}
   {tab==="maintenance"&&<AdminSystemMaintenance/>}
   {tab==="app control"&&<AdminMobileAccess/>}
