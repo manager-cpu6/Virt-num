@@ -15,6 +15,7 @@ export async function POST(req:Request){
   if(!settings.enabled)return NextResponse.json({ok:false,error:"Guest access is currently unavailable."},{status:403});
   const ip=String(req.headers.get("x-forwarded-for")||"").split(",")[0].trim().slice(0,80)||"unknown";
   const attempts=await collection<any>("guestAccessAttempts"),now=new Date(),windowStart=new Date(now.getTime()-10*60*1000);
+  await attempts.deleteMany({createdAt:{$lt:windowStart}});
   const recent=await attempts.countDocuments({ip,createdAt:{$gte:windowStart}});
   if(recent>=5)return NextResponse.json({ok:false,error:"Too many guest attempts. Please try again in a few minutes."},{status:429});
   await attempts.insertOne({_id:mongoId(),ip,createdAt:now});
@@ -26,7 +27,7 @@ export async function POST(req:Request){
    const local=(settings.emailPrefix+"."+token+digits).slice(0,48);
    const candidate=local+"@"+settings.emailDomain;
    try{
-    const result=await users.insertOne({_id:mongoId(),email:candidate,name:settings.guestName,password_hash:null,role:"user",coins:0,verifiedAt:now,createdAt:now,guestAccount:true,guestCreatedAt:now,guestEmailDomain:settings.emailDomain});
+    const result=await users.insertOne({_id:mongoId(),email:candidate,name:settings.guestName,password_hash:null,role:"user",coins:0,verifiedAt:null,createdAt:now,guestAccount:true,guestCreatedAt:now,guestEmailDomain:settings.emailDomain});
     email=candidate;created=true;break;
    }catch(error){if((error as {code?:number})?.code===11000)continue;throw error;}
   }
