@@ -27,7 +27,7 @@ export async function POST(req:Request){
    const local=(settings.emailPrefix+"."+token+digits).slice(0,48);
    const candidate=local+"@"+settings.emailDomain;
    try{
-    const result=await users.insertOne({_id:mongoId(),email:candidate,name:settings.guestName,password_hash:null,role:"user",coins:0,verifiedAt:null,createdAt:now,guestAccount:true,guestCreatedAt:now,guestEmailDomain:settings.emailDomain});
+    const result=await users.insertOne({_id:mongoId(),email:candidate,name:settings.guestName,password_hash:null,role:"user",coins:0,verifiedAt:now,createdAt:now,guestAccount:true,guestCreatedAt:now,guestEmailDomain:settings.emailDomain});
     email=candidate;created=true;break;
    }catch(error){if((error as {code?:number})?.code===11000)continue;throw error;}
   }
