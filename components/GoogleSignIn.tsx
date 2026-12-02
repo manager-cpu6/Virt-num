@@ -102,99 +102,56 @@ export default function GoogleSignIn({onSuccess}:{onSuccess:()=>void}){
   }finally{setLoading(false)}
  }
  useEffect(()=>{
-  if(isNative)return;
+  if(isNative||!configLoaded||!clientId)return;
   let active=true;
-  let mutationObserver:MutationObserver|undefined;
-  let resizeObserver:ResizeObserver|undefined;
-  let script:HTMLScriptElement|null=null;
-  let renderedWidth=0;
-  let initialized=false;
-  let frame=0;
-  const cleanup=()=>{
-   active=false;
-   if(frame)cancelAnimationFrame(frame);
-   mutationObserver?.disconnect();
-   resizeObserver?.disconnect();
-   renderedClientId.current="";
-   if(host.current)host.current.replaceChildren();
-  };
-  if(!configLoaded)return cleanup;
-  if(!clientId){setError("Google sign-in is not configured. Set GOOGLE_CLIENT_ID to your website Web OAuth client ID in Vercel.");return cleanup}
-  setWebReady(false);
-  const renderAtMeasuredWidth=()=>{
-   if(!active||!host.current||!window.google?.accounts?.id)return;
-   const measured=Math.floor(host.current.getBoundingClientRect().width);
-   if(measured<220)return;
-   const width=Math.min(400,measured);
-   if(width===renderedWidth&&host.current.querySelector("iframe"))return;
-   renderedWidth=width;
-   setWebReady(false);
-   host.current.replaceChildren();
-   if(!initialized){
-    window.google.accounts.id.initialize({
-     client_id:clientId,
-     callback:async(response:any)=>{
-      if(!active)return;
-      setLoading(true);setError("");
-      try{await completeSignIn(String(response?.credential||""))}
-      catch(e){setError(e instanceof Error?e.message:"Unable to sign in with Google.")}
-      finally{if(active)setLoading(false)}
-     },
-     auto_select:false,
-     login_hint:loginHintRef.current||undefined,
-     cancel_on_tap_outside:true
-    });
-    initialized=true;
-   }
-   mutationObserver?.disconnect();
-   mutationObserver=new MutationObserver(()=>{
-    const iframe=host.current?.querySelector("iframe");
-    if(active&&iframe){
-     mutationObserver?.disconnect();
-     setWebReady(true);
-    }
-   });
-   mutationObserver.observe(host.current,{childList:true,subtree:true});
-   window.google.accounts.id.renderButton(host.current,{
-    type:"standard",theme:"outline",size:"large",shape:"pill",
-    text:"continue_with",logo_alignment:"left",width
-   });
-   frame=requestAnimationFrame(()=>{
-    if(!active)return;
-    if(host.current?.querySelector("iframe"))setWebReady(true);
-   });
-  };
-  const scheduleRender=()=>{
-   if(frame)cancelAnimationFrame(frame);
-   frame=requestAnimationFrame(renderAtMeasuredWidth);
-  };
-  const start=()=>{
-   if(!active||!host.current)return;
-   resizeObserver=new ResizeObserver(scheduleRender);
-   resizeObserver.observe(host.current);
-   scheduleRender();
-  };
-  if(window.google?.accounts?.id){start();return cleanup}
-  script=document.querySelector<HTMLScriptElement>('script[data-numelixa-google="true"]');
+  const ready=()=>{if(active)setWebReady(true)};
+  if(window.google?.accounts?.oauth2?.initTokenClient){ready();return()=>{active=false};}
+  let script=document.querySelector<HTMLScriptElement>('script[data-numelixa-google="true"]');
   if(!script){
    script=document.createElement("script");
    script.src="https://accounts.google.com/gsi/client";
    script.async=true;script.defer=true;script.dataset.numelixaGoogle="true";
    document.head.appendChild(script);
   }
-  const onScriptLoad=()=>start();
-  const onScriptError=()=>{if(active)setError("Google sign-in could not load. Check your connection and try again.")};
-  script.addEventListener("load",onScriptLoad);
-  script.addEventListener("error",onScriptError);
-  return()=>{
-   script?.removeEventListener("load",onScriptLoad);
-   script?.removeEventListener("error",onScriptError);
-   cleanup();
-  };
- },[isNative,clientId,configLoaded]);
+  script.addEventListener("load",ready);
+  return()=>{active=false;script?.removeEventListener("load",ready)};
+ },[isNative,configLoaded,clientId]);
+
+ function webSignIn(){
+  if(!window.google?.accounts?.oauth2?.initTokenClient||!clientId||loading)return;
+  setLoading(true);setError("");
+  try{
+   const tokenClient=window.google.accounts.oauth2.initTokenClient({
+    client_id:clientId,scope:"openid email profile",
+    callback:async(response:any)=>{
+     try{
+      if(response?.error)throw new Error(response.error_description||"Google sign-in was cancelled. Please try again.");
+      const accessToken=String(response?.access_token||"").trim();
+      if(!accessToken)throw new Error("Google did not return an access token. Please try again.");
+      const result=await fetch("/api/auth/google",{method:"POST",credentials:"include",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({accessToken})});
+      const data=await result.json();
+      if(!result.ok||!data.ok)throw new Error(data.error||"Google sign-in failed.");
+      const profile=await fetch("https://www.googleapis.com/oauth2/v3/userinfo",{headers:{Authorization:"Bearer "+accessToken},cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);
+      const email=String(profile?.email||"").trim().toLowerCase();
+      if(email){saveLastLogin(email);setLastLogin(email)}
+      window.dispatchEvent(new Event("numelixa-auth-ready"));
+      onSuccessRef.current();
+     }catch(e){setError(e instanceof Error?e.message:"Unable to sign in with Google.")}
+     finally{setLoading(false)}
+    },
+    error_callback:(error:any)=>{setLoading(false);if(error?.type!=="popup_closed")setError("Google sign-in popup could not be opened. Allow popups and try again.")}
+   });
+   tokenClient.requestAccessToken({prompt:"select_account"});
+  }catch(e){setLoading(false);setError(e instanceof Error?e.message:"Unable to start Google sign-in.")}
+ }
 
  const GoogleMark=()=><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.75 7.18l7.73 6C44.43 37.98 46.98 31.88 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.15 1.45-4.92 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>;
 
  if(isNative)return <div className="google-signin-wrap" style={{width:"100%",display:"flex",flexDirection:"column",alignItems:"center"}}><button type="button" onClick={()=>void nativeSignIn()} disabled={loading||!configLoaded||!clientId} aria-busy={loading||!configLoaded} className="google-signin-fallback" style={{width:"100%",maxWidth:360,minHeight:52,display:"flex",alignItems:"center",justifyContent:"center",gap:12,border:"1px solid #d7dce5",borderRadius:999,background:"#fff",color:"#202124",fontWeight:600,fontSize:15,cursor:loading||!configLoaded||!clientId?"wait":"pointer",opacity:loading||!configLoaded||!clientId?0.78:1,boxSizing:"border-box"}}><GoogleMark/>{loading?"Signing in…":!configLoaded?"Preparing Google sign-in…":!clientId?"Google sign-in unavailable":"Continue with Google"}</button>{error&&<p className="google-signin-error" role="status">{error}</p>}</div>;
- return <div className="google-signin-wrap" style={{width:"100%",maxWidth:400,minWidth:0,display:"flex",flexDirection:"column",alignItems:"center"}}>{!webReady&&<div className="google-signin-fallback" aria-live="polite" style={{width:"100%",height:40,minHeight:40,display:"flex",alignItems:"center",justifyContent:"center",gap:12,border:"1px solid #dadce0",borderRadius:999,background:"#fff",color:"#3c4043",fontFamily:"Arial,Helvetica,sans-serif",fontWeight:600,fontSize:14,boxSizing:"border-box"}}><GoogleMark/>Continue with Google</div>}<div ref={host} className="google-signin-button" aria-label="Continue with Google" style={{position:"absolute",inset:"0 auto auto 0",width:"100%",minWidth:0,visibility:webReady?"visible":"hidden",display:"block",overflow:"visible",background:"transparent",border:0,boxShadow:"none",boxSizing:"border-box"}}/>{loading&&<div className="google-signin-loading">Signing in with Google…</div>}{error&&<p className="google-signin-error" role="status">{error}</p>}</div>;
+ return <div className="google-signin-wrap numelixa-google-fixed" style={{width:"100%",maxWidth:400,minWidth:0,display:"flex",flexDirection:"column",alignItems:"center"}}>
+  <button type="button" onClick={webSignIn} disabled={!webReady||loading||!configLoaded||!clientId} aria-busy={loading} className="google-signin-fixed-button" style={{width:"100%",maxWidth:400,minHeight:56,height:56,display:"flex",alignItems:"center",justifyContent:"center",gap:14,padding:"0 20px",border:"1px solid #dadce0",borderRadius:999,background:"#fff",color:"#202124",fontFamily:"Arial,Helvetica,sans-serif",fontSize:16,fontWeight:600,lineHeight:"22px",whiteSpace:"nowrap",cursor:!webReady||loading?"wait":"pointer",boxSizing:"border-box",opacity:!webReady||loading?0.82:1}}>
+   <GoogleMark/>{loading?"Signing in…":"Continue with Google"}
+  </button>
+  {error&&<p className="google-signin-error" role="status">{error}</p>}
+ </div>;
 }
