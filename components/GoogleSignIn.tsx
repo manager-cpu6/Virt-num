@@ -10,8 +10,6 @@ function saveLastLogin(email:string){const normalized=String(email||"").trim().t
 export default function GoogleSignIn({onSuccess}:{onSuccess:()=>void}){
  const host=useRef<HTMLDivElement|null>(null);
  const renderedClientId=useRef("");
- const loginHintRef=useRef(loginHint);loginHintRef.current=loginHint;
- const onSuccessRef=useRef(onSuccess);onSuccessRef.current=onSuccess;
  const[error,setError]=useState("");
  const[loading,setLoading]=useState(false);
  const[isNative,setIsNative]=useState(false);
@@ -20,6 +18,10 @@ export default function GoogleSignIn({onSuccess}:{onSuccess:()=>void}){
  const[configLoaded,setConfigLoaded]=useState(false);
  const[lastLogin,setLastLogin]=useState("");
  const[loginHint,setLoginHint]=useState("");
+ const loginHintRef=useRef(loginHint);
+ loginHintRef.current=loginHint;
+ const onSuccessRef=useRef(onSuccess);
+ onSuccessRef.current=onSuccess;
  useEffect(()=>{try{const recent=String(localStorage.getItem("numelixa:last-login-email")||"").trim().toLowerCase();if(recent.includes("@")){setLastLogin(recent);setLoginHint(recent)}}catch{}},[]);
 
  useEffect(()=>{
@@ -123,7 +125,7 @@ export default function GoogleSignIn({onSuccess}:{onSuccess:()=>void}){
     login_hint:loginHintRef.current||undefined,
     cancel_on_tap_outside:true
    });
-   window.google.accounts.id.renderButton(host.current,{type:"standard",theme:"outline",size:"large",shape:"pill",text:"continue_with",logo_alignment:"left",width:Math.max(220,Math.min(360,Math.floor(host.current.clientWidth||360)))});
+   window.google.accounts.id.renderButton(host.current,{type:"standard",theme:"outline",size:"large",shape:"rect",text:"continue_with",logo_alignment:"left",width:Math.max(220,Math.min(360,Math.floor(host.current.clientWidth||360)))});
    setWebReady(true);
   };
   if(window.google?.accounts?.id){render();return cleanup}
