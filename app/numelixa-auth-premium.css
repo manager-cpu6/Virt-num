@@ -284,3 +284,120 @@
  display:block!important;
  overflow:visible!important;
 }
+
+
+/* Google OAuth — one fixed, non-reflowing button on every web viewport. */
+.auth-modern .numelixa-google-fixed{
+ position:relative!important;
+ display:flex!important;
+ width:100%!important;
+ max-width:400px!important;
+ min-width:0!important;
+ margin-inline:auto!important;
+ align-items:stretch!important;
+}
+.auth-modern .numelixa-google-fixed .google-signin-fixed-button{
+ -webkit-appearance:none!important;
+ appearance:none!important;
+ position:relative!important;
+ display:flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+ width:100%!important;
+ min-width:0!important;
+ max-width:400px!important;
+ height:56px!important;
+ min-height:56px!important;
+ max-height:56px!important;
+ margin:0!important;
+ padding:0 56px!important;
+ overflow:hidden!important;
+ box-sizing:border-box!important;
+ border:1px solid #dadce0!important;
+ border-radius:999px!important;
+ background:#fff!important;
+ color:#202124!important;
+ -webkit-text-fill-color:#202124!important;
+ font-family:Arial,Helvetica,sans-serif!important;
+ font-size:16px!important;
+ font-weight:600!important;
+ line-height:22px!important;
+ letter-spacing:0!important;
+ text-align:center!important;
+ white-space:nowrap!important;
+ text-overflow:clip!important;
+ box-shadow:none!important;
+ opacity:1!important;
+ filter:none!important;
+ transform:none!important;
+ animation:none!important;
+ transition:none!important;
+ cursor:pointer!important;
+ touch-action:manipulation!important;
+}
+.auth-modern .numelixa-google-fixed .google-signin-fixed-button:hover,
+.auth-modern .numelixa-google-fixed .google-signin-fixed-button:active,
+.auth-modern .numelixa-google-fixed .google-signin-fixed-button:focus,
+.auth-modern .numelixa-google-fixed .google-signin-fixed-button:disabled{
+ background:#fff!important;
+ color:#202124!important;
+ -webkit-text-fill-color:#202124!important;
+ border-color:#dadce0!important;
+ box-shadow:none!important;
+ opacity:1!important;
+ filter:none!important;
+ transform:none!important;
+ animation:none!important;
+}
+.auth-modern .numelixa-google-fixed .google-signin-fixed-button:focus-visible{
+ outline:2px solid #4285f4!important;
+ outline-offset:3px!important;
+}
+.auth-modern .numelixa-google-fixed .google-signin-fixed-icon{
+ position:absolute!important;
+ left:20px!important;
+ top:50%!important;
+ display:flex!important;
+ width:20px!important;
+ height:20px!important;
+ margin:0!important;
+ padding:0!important;
+ align-items:center!important;
+ justify-content:center!important;
+ transform:translateY(-50%)!important;
+ pointer-events:none!important;
+}
+.auth-modern .numelixa-google-fixed .google-signin-fixed-icon svg{
+ display:block!important;
+ width:20px!important;
+ height:20px!important;
+ flex:0 0 20px!important;
+}
+.auth-modern .numelixa-google-fixed .google-signin-fixed-label{
+ display:block!important;
+ flex:0 1 auto!important;
+ min-width:0!important;
+ margin:0!important;
+ padding:0!important;
+ overflow:hidden!important;
+ text-overflow:clip!important;
+ white-space:nowrap!important;
+ text-align:center!important;
+ pointer-events:none!important;
+}
+.auth-modern .numelixa-google-fixed .google-signin-error{
+ position:absolute!important;
+ top:calc(100% + 6px)!important;
+ left:0!important;
+ right:0!important;
+ margin:0!important;
+ text-align:center!important;
+}
+@media(max-width:360px){
+ .auth-modern .numelixa-google-fixed .google-signin-fixed-button{
+  padding-left:48px!important;
+  padding-right:12px!important;
+  font-size:15px!important;
+ }
+ .auth-modern .numelixa-google-fixed .google-signin-fixed-icon{left:16px!important}
+}
