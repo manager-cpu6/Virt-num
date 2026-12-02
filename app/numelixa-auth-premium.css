@@ -270,3 +270,17 @@
   .auth-modern .google-signin-fallback,
   .auth-modern .google-signin-button{max-width:100%!important}
 }
+
+
+/* The invisible GIS mount must retain measurable width before it is shown. */
+.auth-modern .google-signin-wrap{position:relative!important}
+.auth-modern .google-signin-button{
+ position:absolute!important;
+ inset:0 auto auto 0!important;
+ width:100%!important;
+ max-width:400px!important;
+ height:auto!important;
+ min-height:0!important;
+ display:block!important;
+ overflow:visible!important;
+}
