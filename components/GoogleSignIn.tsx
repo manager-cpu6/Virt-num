@@ -104,14 +104,29 @@ export default function GoogleSignIn({onSuccess}:{onSuccess:()=>void}){
  useEffect(()=>{
   if(isNative)return;
   let active=true;
-  const cleanup=()=>{active=false;renderedClientId.current="";if(host.current)host.current.replaceChildren()};
+  let observer:MutationObserver|undefined;
+  let script:HTMLScriptElement|null=null;
+  const cleanup=()=>{
+   active=false;
+   observer?.disconnect();
+   renderedClientId.current="";
+   if(host.current)host.current.replaceChildren();
+  };
   if(!configLoaded)return cleanup;
   if(!clientId){setError("Google sign-in is not configured. Set GOOGLE_CLIENT_ID to your website Web OAuth client ID in Vercel.");return cleanup}
+  setWebReady(false);
   const render=()=>{
    if(!active||!host.current||!window.google?.accounts?.id)return;
    if(renderedClientId.current===clientId&&host.current.querySelector("iframe"))return;
    host.current.replaceChildren();
    renderedClientId.current=clientId;
+   observer=new MutationObserver(()=>{
+    if(active&&host.current?.querySelector("iframe")){
+     setWebReady(true);
+     observer?.disconnect();
+    }
+   });
+   observer.observe(host.current,{childList:true,subtree:true});
    window.google.accounts.id.initialize({
     client_id:clientId,
     callback:async(response:any)=>{
@@ -125,11 +140,11 @@ export default function GoogleSignIn({onSuccess}:{onSuccess:()=>void}){
     login_hint:loginHintRef.current||undefined,
     cancel_on_tap_outside:true
    });
-   window.google.accounts.id.renderButton(host.current,{type:"standard",theme:"outline",size:"large",shape:"rect",text:"continue_with",logo_alignment:"left",width:Math.max(220,Math.min(360,Math.floor(host.current.clientWidth||360)))});
-   setWebReady(true);
+   const width=Math.max(220,Math.min(360,Math.floor(host.current.clientWidth||360)));
+   window.google.accounts.id.renderButton(host.current,{type:"standard",theme:"outline",size:"large",shape:"pill",text:"continue_with",logo_alignment:"left",width});
   };
   if(window.google?.accounts?.id){render();return cleanup}
-  let script=document.querySelector<HTMLScriptElement>('script[data-numelixa-google="true"]');
+  script=document.querySelector<HTMLScriptElement>('script[data-numelixa-google="true"]');
   if(!script){
    script=document.createElement("script");
    script.src="https://accounts.google.com/gsi/client";
@@ -145,5 +160,5 @@ export default function GoogleSignIn({onSuccess}:{onSuccess:()=>void}){
  const GoogleMark=()=><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.75 7.18l7.73 6C44.43 37.98 46.98 31.88 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.15 1.45-4.92 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>;
 
  if(isNative)return <div className="google-signin-wrap" style={{width:"100%",display:"flex",flexDirection:"column",alignItems:"center"}}><button type="button" onClick={()=>void nativeSignIn()} disabled={loading||!configLoaded||!clientId} aria-busy={loading||!configLoaded} className="google-signin-fallback" style={{width:"100%",maxWidth:360,minHeight:52,display:"flex",alignItems:"center",justifyContent:"center",gap:12,border:"1px solid #d7dce5",borderRadius:999,background:"#fff",color:"#202124",fontWeight:600,fontSize:15,cursor:loading||!configLoaded||!clientId?"wait":"pointer",opacity:loading||!configLoaded||!clientId?0.78:1,boxSizing:"border-box"}}><GoogleMark/>{loading?"Signing in…":!configLoaded?"Preparing Google sign-in…":!clientId?"Google sign-in unavailable":"Continue with Google"}</button>{error&&<p className="google-signin-error" role="status">{error}</p>}</div>;
- return <div className="google-signin-wrap" style={{width:"100%",display:"flex",flexDirection:"column",alignItems:"center"}}>{!webReady&&<button type="button" className="google-signin-fallback" disabled aria-busy="true" style={{width:"100%",maxWidth:360,minHeight:52,display:"flex",alignItems:"center",justifyContent:"center",gap:12,border:"1px solid #d7dce5",borderRadius:999,background:"#fff",color:"#202124",fontWeight:600,fontSize:15,opacity:0.82,cursor:"wait",boxSizing:"border-box"}}><GoogleMark/>{configLoaded&&!clientId?"Google sign-in unavailable":"Preparing Google sign-in…"}</button>}<div ref={host} className="google-signin-button" style={{display:webReady?"flex":"none",justifyContent:"center",alignItems:"center",width:"100%",maxWidth:360,minHeight:52,overflow:"hidden",borderRadius:999,background:"#fff",border:"1px solid #d7dce5",boxSizing:"border-box"}}/>{loading&&<div className="google-signin-loading">Signing in with Google…</div>}{error&&<p className="google-signin-error" role="status">{error}</p>}</div>;
+ return <div className="google-signin-wrap" style={{width:"100%",display:"flex",flexDirection:"column",alignItems:"center"}}>{!webReady&&<div className="google-signin-fallback" aria-live="polite" style={{width:"100%",maxWidth:360,height:52,minHeight:52,display:"flex",alignItems:"center",justifyContent:"center",gap:12,border:"1px solid #dadce0",borderRadius:999,background:"#fff",color:"#3c4043",fontFamily:"Arial,Helvetica,sans-serif",fontWeight:600,fontSize:14,boxSizing:"border-box"}}><GoogleMark/>{configLoaded&&!clientId?"Google sign-in unavailable":"Preparing Google sign-in…"}</div>}<div ref={host} className="google-signin-button" aria-label="Continue with Google" style={{visibility:webReady?"visible":"hidden",justifyContent:"center",alignItems:"center",width:"100%",maxWidth:360,height:52,minHeight:52,maxHeight:52,overflow:"hidden",borderRadius:999,background:"#fff",border:"1px solid #dadce0",boxSizing:"border-box"}}/>{loading&&<div className="google-signin-loading">Signing in with Google…</div>}{error&&<p className="google-signin-error" role="status">{error}</p>}</div>;
 }
