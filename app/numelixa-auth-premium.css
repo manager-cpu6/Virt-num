@@ -179,3 +179,60 @@
   .auth-modern .google-signin-button,
   .auth-modern .google-signin-fallback{max-width:100%!important}
 }
+
+
+/* Google sign-in: fixed official rectangular GIS button, never duplicate its fallback. */
+.auth-modern .google-signin-wrap{
+  width:100%!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  gap:0!important;
+}
+.auth-modern .google-signin-button,
+.auth-modern .google-signin-fallback{
+  width:100%!important;
+  max-width:360px!important;
+  height:52px!important;
+  min-height:52px!important;
+  max-height:52px!important;
+  box-sizing:border-box!important;
+  overflow:hidden!important;
+  border-radius:12px!important;
+  clip-path:none!important;
+}
+.auth-modern .google-signin-button{
+  padding:0!important;
+  background:#fff!important;
+  border:1px solid #dadce0!important;
+  box-shadow:0 1px 2px rgba(0,0,0,.08)!important;
+}
+.auth-modern .google-signin-button iframe{
+  display:block!important;
+  width:100%!important;
+  max-width:100%!important;
+  height:52px!important;
+  min-height:52px!important;
+  max-height:52px!important;
+  border:0!important;
+  border-radius:12px!important;
+}
+.auth-modern .google-signin-fallback{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  padding:0 16px!important;
+  border:1px solid #dadce0!important;
+  background:#fff!important;
+  color:#3c4043!important;
+  font-family:Arial,Helvetica,sans-serif!important;
+  font-size:14px!important;
+  font-weight:600!important;
+  line-height:20px!important;
+  box-shadow:0 1px 2px rgba(0,0,0,.08)!important;
+}
+.auth-modern .google-signin-fallback:disabled{opacity:.82!important}
+@media(max-width:380px){
+  .auth-modern .google-signin-button,
+  .auth-modern .google-signin-fallback{max-width:100%!important}
+}
