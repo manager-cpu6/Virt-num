@@ -26,7 +26,7 @@ export async function POST(req:Request){
    const tokenInfo=await tokenInfoResponse.json() as {aud?:string;audience?:string;expires_in?:string|number;scope?:string};
    const tokenAudience=String(tokenInfo.aud||tokenInfo.audience||"").trim();
    const scopes=String(tokenInfo.scope||"").split(/\\s+/);
-   if(!allowedClientIds.includes(tokenAudience)||Number(tokenInfo.expires_in||0)<=0||!scopes.includes("openid")||!scopes.includes("email")){
+   if(!allowedClientIds.includes(tokenAudience)||Number(tokenInfo.expires_in||0)<=0||!scopes.includes("openid")||!(scopes.includes("email")||scopes.includes("https://www.googleapis.com/auth/userinfo.email"))){
     return NextResponse.json({ok:false,error:"Google account verification failed. Please try again."},{status:401});
    }
    const userInfoResponse=await fetch("https://www.googleapis.com/oauth2/v3/userinfo",{headers:{Authorization:"Bearer "+accessToken},cache:"no-store"});
