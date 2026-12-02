@@ -135,104 +135,79 @@
 .auth-modern .google-signin-button{width:100%!important}
 
 
-/* Google Identity Services: one stable, responsive rounded-rectangle frame. */
+
+/* Google sign-in — one official pill surface, no stacked duplicate backgrounds. */
+.auth-modern .google-signin-section{width:100%;min-width:0}
 .auth-modern .google-signin-wrap{
-  width:100%!important;
+  position:relative!important;
   display:flex!important;
   flex-direction:column!important;
   align-items:center!important;
-}
-.auth-modern .google-signin-button{
-  width:100%!important;
-  max-width:360px!important;
-  height:52px!important;
-  min-height:52px!important;
-  display:flex!important;
-  align-items:center!important;
-  justify-content:center!important;
-  overflow:hidden!important;
-  border-radius:14px!important;
-  clip-path:inset(0 round 14px)!important;
-  background:#fff!important;
-  border:1px solid #d7dce5!important;
-  box-sizing:border-box!important;
-  isolation:isolate!important;
-}
-.auth-modern .google-signin-button iframe{
-  display:block!important;
   width:100%!important;
   max-width:100%!important;
-  height:50px!important;
-  min-height:50px!important;
-  border:0!important;
-  border-radius:14px!important;
-}
-.auth-modern .google-signin-fallback{
-  width:100%!important;
-  max-width:360px!important;
-  height:52px!important;
-  min-height:52px!important;
-  border-radius:14px!important;
-  box-sizing:border-box!important;
-}
-@media(max-width:380px){
-  .auth-modern .google-signin-button,
-  .auth-modern .google-signin-fallback{max-width:100%!important}
-}
-
-
-/* Google sign-in: fixed official rectangular GIS button, never duplicate its fallback. */
-.auth-modern .google-signin-wrap{
-  width:100%!important;
-  display:flex!important;
-  flex-direction:column!important;
-  align-items:center!important;
+  min-width:0!important;
+  min-height:56px!important;
+  margin-inline:auto!important;
   gap:0!important;
 }
-.auth-modern .google-signin-button,
-.auth-modern .google-signin-fallback{
-  width:100%!important;
-  max-width:360px!important;
-  height:52px!important;
-  min-height:52px!important;
-  max-height:52px!important;
-  box-sizing:border-box!important;
-  overflow:hidden!important;
-  border-radius:12px!important;
-  clip-path:none!important;
-}
+.auth-modern .google-signin-fallback,
 .auth-modern .google-signin-button{
-  padding:0!important;
-  background:#fff!important;
+  width:100%!important;
+  max-width:460px!important;
+  height:56px!important;
+  min-height:56px!important;
+  max-height:56px!important;
+  box-sizing:border-box!important;
+  border-radius:999px!important;
+  overflow:hidden!important;
+}
+.auth-modern .google-signin-fallback{
+  position:relative!important;
+  z-index:1!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:14px!important;
+  padding:0 20px!important;
   border:1px solid #dadce0!important;
-  box-shadow:0 1px 2px rgba(0,0,0,.08)!important;
+  background:#fff!important;
+  color:#202124!important;
+  box-shadow:0 1px 2px rgba(60,64,67,.16)!important;
+  font-family:Arial,Helvetica,sans-serif!important;
+  font-size:16px!important;
+  font-weight:600!important;
+  line-height:22px!important;
+  opacity:1!important;
+}
+.auth-modern .google-signin-fallback svg{width:22px!important;height:22px!important;flex:0 0 22px!important}
+.auth-modern .google-signin-button{
+  position:absolute!important;
+  inset:0 auto auto 0!important;
+  z-index:2!important;
+  padding:0!important;
+  border:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  clip-path:none!important;
+  isolation:auto!important;
 }
 .auth-modern .google-signin-button iframe{
   display:block!important;
   width:100%!important;
   max-width:100%!important;
-  height:52px!important;
-  min-height:52px!important;
-  max-height:52px!important;
+  height:56px!important;
+  min-height:56px!important;
+  max-height:56px!important;
   border:0!important;
-  border-radius:12px!important;
+  border-radius:999px!important;
+  background:transparent!important;
+  box-shadow:none!important;
 }
-.auth-modern .google-signin-fallback{
-  display:flex!important;
-  align-items:center!important;
-  justify-content:center!important;
-  padding:0 16px!important;
-  border:1px solid #dadce0!important;
-  background:#fff!important;
-  color:#3c4043!important;
-  font-family:Arial,Helvetica,sans-serif!important;
-  font-size:14px!important;
-  font-weight:600!important;
-  line-height:20px!important;
-  box-shadow:0 1px 2px rgba(0,0,0,.08)!important;
-}
-.auth-modern .google-signin-fallback:disabled{opacity:.82!important}
-@media(max-width:380px){
-  .auth-modern .google-signin-button,
-  .auth-modern .google-signin-fallback{max-width:100%!important}
+.auth-modern .google-signin-error{width:100%;max-width:460px;text-align:center}
+@media(max-width:420px){
+  .auth-modern .google-signin-wrap{min-height:52px!important}
+  .auth-modern .google-signin-fallback,
+  .auth-modern .google-signin-button{height:52px!important;min-height:52px!important;max-height:52px!important}
+  .auth-modern .google-signin-fallback{font-size:15px!important}
+  .auth-modern .google-signin-button iframe{height:52px!important;min-height:52px!important;max-height:52px!important}
 }
