@@ -14,22 +14,41 @@ export async function POST(req:Request){
  try{
   const body=await req.json().catch(()=>null);
   const credential=String(body?.credential||"").trim();
-  if(!credential)return NextResponse.json({ok:false,error:"Google sign-in token is missing."},{status:400});
+  const accessToken=String(body?.accessToken||"").trim();
+  if(!credential&&!accessToken)return NextResponse.json({ok:false,error:"Google sign-in token is missing."},{status:400});
   const allowedClientIds=[process.env.GOOGLE_CLIENT_ID,process.env.GOOGLE_WEB_CLIENT_ID].map(value=>String(value||"").trim()).filter(Boolean);
   if(!allowedClientIds.length)return NextResponse.json({ok:false,error:"Google sign-in is not configured yet."},{status:503});
 
-  const verify=await fetch("https://oauth2.googleapis.com/tokeninfo?id_token="+encodeURIComponent(credential),{cache:"no-store"});
-  if(!verify.ok)return NextResponse.json({ok:false,error:"Google could not verify this sign-in. Please try again."},{status:401});
-  const profile=await verify.json() as {aud?:string;sub?:string;email?:string;email_verified?:string|boolean;name?:string;iss?:string;exp?:string|number};
+  let profile:{aud?:string;sub?:string;email?:string;email_verified?:string|boolean;name?:string;iss?:string;exp?:string|number};
+  if(accessToken){
+   const tokenInfoResponse=await fetch("https://oauth2.googleapis.com/tokeninfo?access_token="+encodeURIComponent(accessToken),{cache:"no-store"});
+   if(!tokenInfoResponse.ok)return NextResponse.json({ok:false,error:"Google could not verify this sign-in. Please try again."},{status:401});
+   const tokenInfo=await tokenInfoResponse.json() as {aud?:string;audience?:string;expires_in?:string|number;scope?:string};
+   const tokenAudience=String(tokenInfo.aud||tokenInfo.audience||"").trim();
+   const scopes=String(tokenInfo.scope||"").split(/\\s+/);
+   if(!allowedClientIds.includes(tokenAudience)||Number(tokenInfo.expires_in||0)<=0||!scopes.includes("openid")||!scopes.includes("email")){
+    return NextResponse.json({ok:false,error:"Google account verification failed. Please try again."},{status:401});
+   }
+   const userInfoResponse=await fetch("https://www.googleapis.com/oauth2/v3/userinfo",{headers:{Authorization:"Bearer "+accessToken},cache:"no-store"});
+   if(!userInfoResponse.ok)return NextResponse.json({ok:false,error:"Google profile could not be verified."},{status:401});
+   profile=await userInfoResponse.json();
+  }else{
+   const verify=await fetch("https://oauth2.googleapis.com/tokeninfo?id_token="+encodeURIComponent(credential),{cache:"no-store"});
+   if(!verify.ok)return NextResponse.json({ok:false,error:"Google could not verify this sign-in. Please try again."},{status:401});
+   profile=await verify.json();
+  }
   const email=String(profile.email||"").trim().toLowerCase();
   const googleId=String(profile.sub||"").trim();
   const audience=String(profile.aud||"").trim();
   const issuer=String(profile.iss||"").trim();
   const expiresAt=Number(profile.exp||0);
   const verified=profile.email_verified===true||String(profile.email_verified).toLowerCase()==="true";
-  const issuerValid=issuer==="accounts.google.com"||issuer==="https://accounts.google.com";
-  if(!allowedClientIds.includes(audience)||!issuerValid||!Number.isFinite(expiresAt)||expiresAt<=Math.floor(Date.now()/1000)||!googleId||!email.includes("@")||!verified){
+  const issuerValid=!credential||issuer==="accounts.google.com"||issuer==="https://accounts.google.com";
+  if((credential&&!allowedClientIds.includes(audience))||!issuerValid||!googleId||!email.includes("@")||!verified){
    return NextResponse.json({ok:false,error:"Google account verification failed. Use a verified Google account."},{status:401});
+  }
+  if(credential&&(!Number.isFinite(expiresAt)||expiresAt<=Math.floor(Date.now()/1000))){
+   return NextResponse.json({ok:false,error:"Google sign-in token has expired. Please try again."},{status:401});
   }
 
   const users=await collection<any>("users");
