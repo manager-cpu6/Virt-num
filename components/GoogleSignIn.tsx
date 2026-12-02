@@ -9,6 +9,8 @@ function saveLastLogin(email:string){const normalized=String(email||"").trim().t
 
 export default function GoogleSignIn({onSuccess}:{onSuccess:()=>void}){
  const host=useRef<HTMLDivElement|null>(null);
+ const renderedClientId=useRef("");
+ const loginHintRef=useRef(loginHint);loginHintRef.current=loginHint;
  const onSuccessRef=useRef(onSuccess);onSuccessRef.current=onSuccess;
  const[error,setError]=useState("");
  const[loading,setLoading]=useState(false);
@@ -101,11 +103,14 @@ export default function GoogleSignIn({onSuccess}:{onSuccess:()=>void}){
  useEffect(()=>{
   if(isNative)return;
   let active=true;
-  if(!configLoaded)return;
-  if(!clientId){setError("Google sign-in is not configured. Set GOOGLE_CLIENT_ID to your website Web OAuth client ID in Vercel.");return}
+  const cleanup=()=>{active=false;renderedClientId.current="";if(host.current)host.current.replaceChildren()};
+  if(!configLoaded)return cleanup;
+  if(!clientId){setError("Google sign-in is not configured. Set GOOGLE_CLIENT_ID to your website Web OAuth client ID in Vercel.");return cleanup}
   const render=()=>{
    if(!active||!host.current||!window.google?.accounts?.id)return;
-   host.current.innerHTML="";
+   if(renderedClientId.current===clientId&&host.current.querySelector("iframe"))return;
+   host.current.replaceChildren();
+   renderedClientId.current=clientId;
    window.google.accounts.id.initialize({
     client_id:clientId,
     callback:async(response:any)=>{
@@ -116,13 +121,13 @@ export default function GoogleSignIn({onSuccess}:{onSuccess:()=>void}){
      finally{if(active)setLoading(false)}
     },
     auto_select:false,
-    login_hint:loginHint||undefined,
+    login_hint:loginHintRef.current||undefined,
     cancel_on_tap_outside:true
    });
    window.google.accounts.id.renderButton(host.current,{type:"standard",theme:"outline",size:"large",shape:"pill",text:"continue_with",logo_alignment:"left",width:Math.max(220,Math.min(360,Math.floor(host.current.clientWidth||360)))});
    setWebReady(true);
   };
-  if(window.google?.accounts?.id){render();return()=>{active=false}}
+  if(window.google?.accounts?.id){render();return cleanup}
   let script=document.querySelector<HTMLScriptElement>('script[data-numelixa-google="true"]');
   if(!script){
    script=document.createElement("script");
@@ -130,10 +135,11 @@ export default function GoogleSignIn({onSuccess}:{onSuccess:()=>void}){
    script.async=true;script.defer=true;script.dataset.numelixaGoogle="true";
    document.head.appendChild(script);
   }
+  const onScriptError=()=>{if(active)setError("Google sign-in could not load. Check your connection and try again.")};
   script.addEventListener("load",render);
-  script.addEventListener("error",()=>{if(active)setError("Google sign-in could not load. Check your connection and try again.")});
-  return()=>{active=false;script?.removeEventListener("load",render)};
- },[isNative,clientId,configLoaded,loginHint]);
+  script.addEventListener("error",onScriptError);
+  return()=>{script?.removeEventListener("load",render);script?.removeEventListener("error",onScriptError);cleanup()};
+ },[isNative,clientId,configLoaded]);
 
  const GoogleMark=()=><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.75 7.18l7.73 6C44.43 37.98 46.98 31.88 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.15 1.45-4.92 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>;
 
