@@ -5,6 +5,7 @@ import {useRouter} from "next/navigation";
 import {Capacitor} from "@capacitor/core";
 import PhoneAuth from "@/components/PhoneAuth";
 import GoogleSignIn from "@/components/GoogleSignIn";
+import RecaptchaWidget from "@/components/RecaptchaWidget";
 
 function playSuccessTone(){
  try{
@@ -23,18 +24,18 @@ function playSuccessTone(){
  }catch{}
 }
 export default function Login(){
- const[email,setEmail]=useState(""),[secret,setSecret]=useState(""),[error,setError]=useState(""),[loading,setLoading]=useState(false),[next,setNext]=useState(""),[approval,setApproval]=useState<any>(null),[emailCode,setEmailCode]=useState(""),[emailCodeSent,setEmailCodeSent]=useState(false),[emailCodeBusy,setEmailCodeBusy]=useState(false),[emailCodeMessage,setEmailCodeMessage]=useState(""),[method,setMethod]=useState<"email"|"phone">("email"),[phoneEnabled,setPhoneEnabled]=useState(false),[guestEnabled,setGuestEnabled]=useState(false),[guestLoading,setGuestLoading]=useState(false),[success,setSuccess]=useState(""),router=useRouter();
+ const[email,setEmail]=useState(""),[secret,setSecret]=useState(""),[error,setError]=useState(""),[loading,setLoading]=useState(false),[next,setNext]=useState(""),[approval,setApproval]=useState<any>(null),[emailCode,setEmailCode]=useState(""),[emailCodeSent,setEmailCodeSent]=useState(false),[emailCodeBusy,setEmailCodeBusy]=useState(false),[emailCodeMessage,setEmailCodeMessage]=useState(""),[method,setMethod]=useState<"email"|"phone">("email"),[phoneEnabled,setPhoneEnabled]=useState(false),[guestEnabled,setGuestEnabled]=useState(false),[guestLoading,setGuestLoading]=useState(false),[success,setSuccess]=useState(""),[captchaEnabled,setCaptchaEnabled]=useState(false),[captchaToken,setCaptchaToken]=useState(""),[captchaResetKey,setCaptchaResetKey]=useState(0),router=useRouter();
  useEffect(()=>{setNext(new URLSearchParams(window.location.search).get("next")||"")},[]);
  useEffect(()=>{let active=true;fetch("/api/auth/guest-settings",{cache:"no-store"}).then(r=>r.json()).then(d=>{if(active)setGuestEnabled(d.enabled===true)}).catch(()=>{});return()=>{active=false}},[]);
  useEffect(()=>{let active=true;fetch("/api/auth/methods",{cache:"no-store"}).then(r=>r.json()).then(d=>{if(active){const enabled=d.phoneEnabled!==false;setPhoneEnabled(enabled);if(!enabled)setMethod("email")}}).catch(()=>{});return()=>{active=false}},[]);
- async function continueAsGuest(){if(guestLoading)return;setGuestLoading(true);setError("");try{const d=await fetch("/api/auth/guest",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json","X-Numelixa-Client":Capacitor.isNativePlatform()?"android-app":"browser"},body:"{}"}).then(r=>r.json());if(!d.ok)throw new Error(d.error||"Unable to start guest access.");const me=await fetch("/api/me",{cache:"no-store",credentials:"include"});const md=me.ok?await me.json().catch(()=>null):null;if(!md?.user?.id)throw new Error("Guest session could not be verified. Please try again.");try{localStorage.setItem("numelixa:last-login-email",d.email)}catch{}finishLogin("Guest workspace ready.",md.user.role||"user");}catch(e){setError(e instanceof Error?e.message:"Unable to start guest access.")}finally{setGuestLoading(false)}}
+ async function continueAsGuest(){if(guestLoading)return;if(captchaEnabled&&!captchaToken){setError("Please complete the security check first.");return}setGuestLoading(true);setError("");try{const d=await fetch("/api/auth/guest",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json","X-Numelixa-Client":Capacitor.isNativePlatform()?"android-app":"browser"},body:JSON.stringify({recaptchaToken:captchaToken})}).then(r=>r.json());if(!d.ok)throw new Error(d.error||"Unable to start guest access.");const me=await fetch("/api/me",{cache:"no-store",credentials:"include"});const md=me.ok?await me.json().catch(()=>null):null;if(!md?.user?.id)throw new Error("Guest session could not be verified. Please try again.");try{localStorage.setItem("numelixa:last-login-email",d.email)}catch{}finishLogin("Guest workspace ready.",md.user.role||"user");}catch(e){setError(e instanceof Error?e.message:"Unable to start guest access.")}finally{setGuestLoading(false);if(captchaEnabled)setCaptchaResetKey(v=>v+1)}}
  function finishLogin(message="You're signed in successfully.",role="user"){
   setSuccess(message);playSuccessTone();window.dispatchEvent(new Event("numelixa-auth-ready"));
   window.setTimeout(()=>router.push((role==="support_admin"||role==="support_agent")?"/admin/support":(next&&next.startsWith("/")?next:"/dashboard")),650);
  }
  async function go(){
   setError("");if(!email.trim()||!secret){setError("Enter your email and password.");return}setLoading(true);
-  try{const d=await fetch("/api/auth/login",{method:"POST",headers:{"Content-Type":"application/json","X-Numelixa-Client":Capacitor.isNativePlatform()?"android-app":"browser"},credentials:"include",body:JSON.stringify({email,password:secret})}).then(x=>x.json());
+  try{const d=await fetch("/api/auth/login",{method:"POST",headers:{"Content-Type":"application/json","X-Numelixa-Client":Capacitor.isNativePlatform()?"android-app":"browser"},credentials:"include",body:JSON.stringify({email,password:secret,recaptchaToken:captchaToken})}).then(x=>x.json());
    if(d.approvalRequired){setApproval(d);return}if(!d.ok){setError(/smtp|535|authentication failed|private email/i.test(String(d.error||""))?"We couldn’t complete the sign-in email step. Please try again in a moment or contact Numelixa support.":(d.error||"Login failed"));return}const sessionResponse=await fetch("/api/me",{cache:"no-store",credentials:"include"});const sessionData=sessionResponse.ok?await sessionResponse.json().catch(()=>null):null;if(!sessionData?.user?.id){setError("Your password was accepted, but Numelixa could not save your login session. Please try again.");return}try{localStorage.setItem("numelixa:last-login-email",email.trim().toLowerCase())}catch{}finishLogin("You're signed in successfully.",sessionData?.user?.role||d.role||"user");
   }catch{setError("Unable to contact Numelixa. Please try again.")}finally{setLoading(false)}
  }
@@ -52,7 +53,8 @@ export default function Login(){
   <div className="auth-brand"><Link href="/" className="brand-mark"><img src="/numelixa-app-icon.webp" alt="Numelixa" width="42" height="42"/></Link><span>NUMELIXA</span></div>
   <div className="auth-intro"><span className="eyebrow">WELCOME BACK</span><h1>Sign in to your workspace.</h1><p>Access your virtual numbers, live SMS, wallet and orders.</p></div>
   {phoneEnabled&&<div className="auth-method-switch"><button className={method==="email"?"active":""} onClick={()=>setMethod("email")}>Email & password</button><button className={method==="phone"?"active":""} onClick={()=>setMethod("phone")}>📱 Phone OTP</button></div>}
-  {phoneEnabled&&method==="phone"?<PhoneAuth mode="login"/>:<div className="form-card auth-form">
+  <RecaptchaWidget resetKey={captchaResetKey} onChange={(enabled,token)=>{setCaptchaEnabled(enabled);setCaptchaToken(token)}}/>
+  {phoneEnabled&&method==="phone"?<PhoneAuth mode="login" captchaEnabled={captchaEnabled} captchaToken={captchaToken} onCaptchaReset={()=>setCaptchaResetKey(v=>v+1)}/>:<div className="form-card auth-form">
    <label>Email<input value={email} onChange={x=>setEmail(x.target.value)} type="email" autoComplete="email" placeholder="you@example.com"/></label>
    <label>Password<input value={secret} onChange={x=>setSecret(x.target.value)} type="password" autoComplete="current-password" placeholder="Your password"/></label>
    {error&&<div className="error-box">{error}</div>}
@@ -61,7 +63,7 @@ export default function Login(){
   </div>}
   <div className="google-signin-section" style={{marginTop:20,display:"flex",flexDirection:"column",alignItems:"center",gap:12,width:"100%"}}>
    <div style={{display:"flex",alignItems:"center",gap:12,color:"var(--muted,#7c8999)",fontSize:12,fontWeight:600}}><span style={{height:1,background:"currentColor",opacity:.25,flex:1}}/><span>OR</span><span style={{height:1,background:"currentColor",opacity:.25,flex:1}}/></div>
-   <GoogleSignIn onSuccess={()=>finishLogin("Google sign-in successful.")}/>
+   <GoogleSignIn captchaToken={captchaToken} onSuccess={()=>finishLogin("Google sign-in successful.")}/>
    {guestEnabled&&<div className="guest-access-section"><div className="guest-divider"><span>OR CONTINUE AS GUEST</span></div><button type="button" className="guest-access-button" onClick={()=>void continueAsGuest()} disabled={guestLoading}><span className="guest-access-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="3.25"/><path d="M5.5 19a6.5 6.5 0 0 1 13 0"/><path d="M19 4v3M17.5 5.5h3"/></svg></span><span><b>{guestLoading?"Preparing your workspace…":"Continue as Guest"}</b><small>No sign-up form. Your guest account is created instantly.</small></span><span className="guest-access-arrow" aria-hidden="true">→</span></button></div>}
   </div>
   <p className="auth-switch">New to Numelixa? <Link href="/signup">Create your account</Link></p>
