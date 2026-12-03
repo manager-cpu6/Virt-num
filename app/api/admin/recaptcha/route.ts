@@ -8,7 +8,7 @@ export async function GET(){
   await requireAdmin();
   const row=await (await collection<any>("settings")).findOne({_id:"recaptcha"});
   const secretConfigured=Boolean(String(process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY||"").trim());
-  return NextResponse.json({ok:true,enabled:row?.enabled===true,configured:secretConfigured,siteKey:TURNSTILE_SITE_KEY,provider:"cloudflare-turnstile"});
+  return NextResponse.json({ok:true,enabled:row?.enabled===true&&secretConfigured,configured:secretConfigured,siteKey:TURNSTILE_SITE_KEY,provider:"cloudflare-turnstile"});
  }catch{return NextResponse.json({ok:false,error:"Unauthorized"},{status:401})}
 }
 export async function POST(req:Request){
