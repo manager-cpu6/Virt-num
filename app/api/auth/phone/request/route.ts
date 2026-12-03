@@ -1,4 +1,4 @@
-import {NextResponse} from "next/server";import {collection,mongoId} from "@/lib/mongo";import {getAuthSettings} from "@/lib/auth-methods";import {sendSmsOtp,sendVoiceOtp} from "@/lib/infobip";import crypto from "crypto";
+import {NextResponse} from "next/server";import {collection,mongoId} from "@/lib/mongo";import {getAuthSettings} from "@/lib/auth-methods";import {sendSmsOtp,sendVoiceOtp} from "@/lib/infobip";import crypto from "crypto";import {verifyRecaptchaToken} from "@/lib/recaptcha";
 export const runtime="nodejs";export const dynamic="force-dynamic";
 const hash=(v:string)=>crypto.createHash("sha256").update(v).digest("hex");
 const normalize=(v:string)=>{let x=String(v||"").replace(/[^\d+]/g,"");if(x.startsWith("00"))x="+"+x.slice(2);if(!x.startsWith("+"))x="+"+x;return x};
@@ -7,7 +7,9 @@ async function send(req:Request,mode:"sms"|"voice"){
  const settings=await getAuthSettings();
  if(!settings.phoneEnabled)return NextResponse.json({ok:false,error:"Phone sign in is currently unavailable."},{status:403});
  if(mode==="voice"&&!settings.voiceEnabled)return NextResponse.json({ok:false,error:"Voice verification is currently unavailable."},{status:403});
- const b=await req.json().catch(()=>({})),phone=normalize(b.phone),name=String(b.name||"").trim(),purpose=b.purpose==="signup"?"signup":"login",referralCode=String(b.ref||"").trim().toUpperCase().slice(0,24);
+ const b=await req.json().catch(()=>({}));
+ if(!(await verifyRecaptchaToken(String(b.recaptchaToken||""),req.headers)))return NextResponse.json({ok:false,error:"Please complete the security check and try again.",code:"RECAPTCHA_REQUIRED"},{status:403});
+ const phone=normalize(b.phone),name=String(b.name||"").trim(),purpose=b.purpose==="signup"?"signup":"login",referralCode=String(b.ref||"").trim().toUpperCase().slice(0,24);
  if(!valid(phone))return NextResponse.json({ok:false,error:"Enter a valid international phone number, for example +251..."},{status:400});
  const users=await collection<any>("users"),existing=await users.findOne({phone});
  if(purpose==="signup"&&existing)return NextResponse.json({ok:false,error:"This phone number is already registered. Sign in instead."},{status:409});
