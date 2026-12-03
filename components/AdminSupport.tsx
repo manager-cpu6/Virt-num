@@ -10,7 +10,13 @@ function contactUrl(t:Ticket){if(t.channel==="whatsapp"){const n=t.contact.repla
 export default function AdminSupport(){
  const [tickets,setTickets]=useState<Ticket[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(""),[busy,setBusy]=useState("");
  async function load(){setLoading(true);setError("");try{const r=await fetch("/api/admin/support",{cache:"no-store"}),d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||"Unable to load support requests.");setTickets(d.tickets||[])}catch(e){setError(e instanceof Error?e.message:"Unable to load support requests.")}finally{setLoading(false)}}
- useEffect(()=>{\n  void load();\n  const refresh=()=>{if(document.visibilityState==="visible")void load()};\n  const timer=window.setInterval(refresh,60000);\n  document.addEventListener("visibilitychange",refresh);\n  return()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",refresh)};\n },[]);
+ useEffect(()=>{
+  void load();
+  const refresh=()=>{if(document.visibilityState==="visible")void load()};
+  const timer=window.setInterval(refresh,60000);
+  document.addEventListener("visibilitychange",refresh);
+  return()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",refresh)};
+ },[]);
  async function setStatus(id:string,status:string){setBusy(id);setError("");try{const r=await fetch("/api/admin/support",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,status})}),d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||"Unable to update request.");if(status==="resolved"||status==="rejected")setTickets(old=>old.filter(t=>t.id!==id));else setTickets(old=>old.map(t=>t.id===id?{...t,status}:t))}catch(e){setError(e instanceof Error?e.message:"Unable to update request.")}finally{setBusy("")}}
  return <section className="admin-card admin-support nx-admin-support">
   <div className="admin-support-heading"><div><span className="nx-support-kicker">CUSTOMER CARE · LIVE INBOX</span><h2>Support requests</h2><p>Review new requests, update customers, and close solved cases. Solved requests leave this active inbox.</p></div><button className="secondary-btn" onClick={()=>void load()} disabled={loading}>↻ Refresh</button></div>
