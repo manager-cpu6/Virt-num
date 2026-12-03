@@ -38,7 +38,7 @@ export default function SystemMaintenanceGate({children,initialEnabled=false,ini
    }catch{}
   };
   void refresh();
-  const id=window.setInterval(()=>{void refresh();void verifyAdmin()},30000);
+  const id=window.setInterval(()=>{if(document.visibilityState==="visible")void refresh()},60000);
   return()=>{alive=false;window.clearInterval(id)};
  },[]);
  // Admin routes are server-protected by requireAdmin. An authenticated site
