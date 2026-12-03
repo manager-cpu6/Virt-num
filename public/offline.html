@@ -72,7 +72,7 @@ button:disabled{opacity:.65}
  window.addEventListener("online",()=>{checking=false;check()});
  window.addEventListener("pageshow",()=>{checking=false;check()});
  document.addEventListener("visibilitychange",()=>{if(!document.hidden){checking=false;check()}});
- setInterval(()=>{if(!checking)check()},2500);
+ setInterval(()=>{if(!checking&&!document.hidden)check()},15000);
  check();
 })();
 </script>
