@@ -6,12 +6,15 @@ import {claimDeviceTokenForUser} from "@/lib/notifications";
 import {ensureApiKey} from "@/lib/api-key";
 import {getGuestAccessSettings} from "@/lib/guest-access";
 import {systemControlMessage} from "@/lib/system-controls";
+import {verifyRecaptchaToken} from "@/lib/recaptcha";
 export const runtime="nodejs";export const dynamic="force-dynamic";
 export async function POST(req:Request){
  try{
   const paused=await systemControlMessage("stopNewUsers");
   if(paused)return NextResponse.json({ok:false,error:paused},{status:503});
   const settings=await getGuestAccessSettings();
+  const body=await req.json().catch(()=>({}));
+  if(!(await verifyRecaptchaToken(String(body.recaptchaToken||""),req.headers)))return NextResponse.json({ok:false,error:"Please complete the security check and try again.",code:"RECAPTCHA_REQUIRED"},{status:403});
   if(!settings.enabled)return NextResponse.json({ok:false,error:"Guest access is currently unavailable."},{status:403});
   const ip=String(req.headers.get("x-forwarded-for")||"").split(",")[0].trim().slice(0,80)||"unknown";
   const attempts=await collection<any>("guestAccessAttempts"),now=new Date(),windowStart=new Date(now.getTime()-10*60*1000);
