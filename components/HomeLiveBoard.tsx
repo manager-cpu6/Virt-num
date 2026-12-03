@@ -33,7 +33,13 @@ export default function HomeLiveBoard(){
   }catch{setFailed(true)}
   finally{setLoading(false)}
  }
- useEffect(()=>{\n  void load();\n  const refresh=()=>{if(document.visibilityState==="visible")void load()};\n  const timer=window.setInterval(refresh,60000);\n  document.addEventListener("visibilitychange",refresh);\n  return()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",refresh)};\n },[]);
+ useEffect(()=>{
+  void load();
+  const refresh=()=>{if(document.visibilityState==="visible")void load()};
+  const timer=window.setInterval(refresh,60000);
+  document.addEventListener("visibilitychange",refresh);
+  return()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",refresh)};
+ },[]);
  const liveNumbers=useMemo(()=>data.activeNumbers.filter(n=>hasKnownServiceBrand(n.service,n.service)).map(n=>({
   country:n.country||"—",flag:flagFor(String(n.country||"").toUpperCase()),
   number:n.phone||"••••",service:n.service,status:n.status
