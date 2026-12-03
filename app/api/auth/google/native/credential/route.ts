@@ -4,6 +4,7 @@ import {collection,mongoId} from "@/lib/mongo";
 import {ensureApiKey} from "@/lib/api-key";
 import {sendTransactionalEmail} from "@/lib/email-system";
 import {systemControlMessage} from "@/lib/system-controls";
+import {verifyRecaptchaToken} from "@/lib/recaptcha";
 
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -12,6 +13,7 @@ const hash=(v:string)=>crypto.createHash("sha256").update(v).digest("hex");
 export async function POST(req:Request){
  try{
   const body=await req.json().catch(()=>null);
+  if(!(await verifyRecaptchaToken(String(body?.recaptchaToken||""),req.headers)))return NextResponse.json({ok:false,error:"Please complete the security check and try again.",code:"RECAPTCHA_REQUIRED"},{status:403});
   const credential=String(body?.credential||"").trim();
   const clientId=String(process.env.GOOGLE_WEB_CLIENT_ID||process.env.GOOGLE_CLIENT_ID||"").trim();
   if(!credential||!clientId)return NextResponse.json({ok:false,error:"Google sign-in is not configured. Please contact support."},{status:503});
