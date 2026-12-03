@@ -20,7 +20,7 @@ export default function RecaptchaWidget({onChange,resetKey=0}:Props){
     if(!active||!host.current||!window.turnstile||widget.current!==null)return;
     try{
      widget.current=window.turnstile.render(host.current,{
-      sitekey:data.siteKey,theme:"dark",size:"flexible",action:"auth",
+      sitekey:data.siteKey,theme:"dark",size:"flexible",appearance:"interaction-only",action:"auth",
       callback:(token:string)=>{if(active){setStatus("");callback.current(true,String(token||""))}},
       "expired-callback":clear,
       "error-callback":()=>{if(active){setStatus("Cloudflare verification could not load. Check your connection and retry.");clear()}}
