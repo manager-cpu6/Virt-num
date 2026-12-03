@@ -7,7 +7,7 @@ declare global { interface Window { google?:any; __numelixaGoogleScript?:boolean
 function credentialEmail(credential:string){try{const payload=credential.split(".")[1];if(!payload)return "";const normalized=payload.replace(/-/g,"+").replace(/_/g,"/");const decoded=atob(normalized+"=".repeat((4-normalized.length%4)%4));return String(JSON.parse(decoded).email||"").trim().toLowerCase()}catch{return ""}}
 function saveLastLogin(email:string){const normalized=String(email||"").trim().toLowerCase();if(normalized.includes("@")){try{localStorage.setItem("numelixa:last-login-email",normalized)}catch{}}}
 
-export default function GoogleSignIn({onSuccess}:{onSuccess:()=>void}){
+export default function GoogleSignIn({onSuccess,captchaToken=""}:{onSuccess:()=>void;captchaToken?:string}){
  const host=useRef<HTMLDivElement|null>(null);
  const renderedClientId=useRef("");
  const[error,setError]=useState("");
@@ -35,7 +35,7 @@ export default function GoogleSignIn({onSuccess}:{onSuccess:()=>void}){
 
  async function completeSignIn(credential:string){
   if(!credential)throw new Error("Google did not return a sign-in token.");
-  const result=await fetch("/api/auth/google",{method:"POST",credentials:"include",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({credential})});
+  const result=await fetch("/api/auth/google",{method:"POST",credentials:"include",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({credential,recaptchaToken:captchaToken})});
   const data=await result.json();
   if(!result.ok||!data.ok)throw new Error(data.error||"Google sign-in failed.");
   const email=credentialEmail(credential);if(email){saveLastLogin(email);setLastLogin(email)}
@@ -128,7 +128,7 @@ export default function GoogleSignIn({onSuccess}:{onSuccess:()=>void}){
       if(response?.error)throw new Error(response.error_description||"Google sign-in was cancelled. Please try again.");
       const accessToken=String(response?.access_token||"").trim();
       if(!accessToken)throw new Error("Google did not return an access token. Please try again.");
-      const result=await fetch("/api/auth/google",{method:"POST",credentials:"include",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({accessToken})});
+      const result=await fetch("/api/auth/google",{method:"POST",credentials:"include",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({accessToken,recaptchaToken:captchaToken})});
       const data=await result.json();
       if(!result.ok||!data.ok)throw new Error(data.error||"Google sign-in failed.");
       const profile=await fetch("https://www.googleapis.com/oauth2/v3/userinfo",{headers:{Authorization:"Bearer "+accessToken},cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);
