@@ -67,7 +67,7 @@ export async function watchOrderForPush(orderId:string,userId:string){
    });
   }
 
-  await sleep(4000);
+  await sleep(8000);
  }
 
  return {status:"timeout"};
