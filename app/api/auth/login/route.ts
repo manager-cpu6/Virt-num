@@ -3,12 +3,15 @@ import {collection} from "@/lib/mongo";
 import {createSession,createMobileSession,passwordCheck,ensureAdmin,ensureSupportAdmin,requestMeta} from "@/lib/auth";
 import {claimDeviceTokenForUser} from "@/lib/notifications";
 import {extraSecurityEnabled,createLoginApproval,notifyNewLogin} from "@/lib/login-security";
+import {verifyRecaptchaToken} from "@/lib/recaptcha";
 
 export const runtime="nodejs";export const dynamic="force-dynamic";
 
 export async function POST(req:Request){
  try{
-  const b=await req.json(),email=String(b.email||"").trim().toLowerCase(),password=String(b.password||"");
+  const b=await req.json();
+  if(!(await verifyRecaptchaToken(String(b.recaptchaToken||""),req.headers)))return NextResponse.json({ok:false,error:"Please complete the security check and try again.",code:"RECAPTCHA_REQUIRED"},{status:403});
+  const email=String(b.email||"").trim().toLowerCase(),password=String(b.password||"");
   if(!email||!password)return NextResponse.json({ok:false,error:"Email and password are required."},{status:400});
   if(email===(process.env.ADMIN_EMAIL||"").trim().toLowerCase())await ensureAdmin();
   if(email===(process.env.EMAIL_SUPPORT_ADMIN||"").trim().toLowerCase())await ensureSupportAdmin();
