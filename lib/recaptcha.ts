@@ -3,6 +3,8 @@ import {collection} from "@/lib/mongo";
 export const TURNSTILE_SITE_KEY="0x4AAAAAAGe1Bq-QyLNVuDpn";
 
 export async function recaptchaIsEnabled(){
+ // Keep authentication available until the Cloudflare private key is configured.
+ if(!String(process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY||"").trim())return false;
  const row=await (await collection<any>("settings")).findOne({_id:"recaptcha"});
  return row?.enabled===true;
 }
