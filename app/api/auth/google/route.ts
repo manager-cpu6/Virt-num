@@ -6,6 +6,7 @@ import {ensureApiKey} from "@/lib/api-key";
 import {sendTransactionalEmail} from "@/lib/email-system";
 import {notifyNewLogin} from "@/lib/login-security";
 import {systemControlMessage} from "@/lib/system-controls";
+import {verifyRecaptchaToken} from "@/lib/recaptcha";
 
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -13,6 +14,7 @@ export const dynamic="force-dynamic";
 export async function POST(req:Request){
  try{
   const body=await req.json().catch(()=>null);
+  if(!(await verifyRecaptchaToken(String(body?.recaptchaToken||""),req.headers)))return NextResponse.json({ok:false,error:"Please complete the security check and try again.",code:"RECAPTCHA_REQUIRED"},{status:403});
   const credential=String(body?.credential||"").trim();
   const accessToken=String(body?.accessToken||"").trim();
   if(!credential&&!accessToken)return NextResponse.json({ok:false,error:"Google sign-in token is missing."},{status:400});
