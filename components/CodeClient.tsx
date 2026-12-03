@@ -52,7 +52,13 @@ export default function CodeClient({orderId,phoneNumber,service,country,provider
    }catch(e){setError(friendlyError(e instanceof Error?e.message:"Unable to cancel"))}
    finally{setLoading(false)}
  }
- useEffect(()=>{\n  void getCode();\n  const poll=()=>{if(!document.hidden&&!code&&status==="waiting")void getCode()};\n  const t=window.setInterval(poll,10000);\n  document.addEventListener("visibilitychange",poll);\n  return()=>{window.clearInterval(t);document.removeEventListener("visibilitychange",poll)};\n },[orderId,code,status]);
+ useEffect(()=>{
+  void getCode();
+  const poll=()=>{if(!document.hidden&&!code&&status==="waiting")void getCode()};
+  const t=window.setInterval(poll,10000);
+  document.addEventListener("visibilitychange",poll);
+  return()=>{window.clearInterval(t);document.removeEventListener("visibilitychange",poll)};
+ },[orderId,code,status]);
  useEffect(()=>{if(status!=="waiting")return;const t=setInterval(()=>setSeconds(s=>Math.max(0,s-1)),1000);return()=>clearInterval(t)},[status]);
  useEffect(()=>{const updateAge=()=>setOrderAgeSeconds(Math.max(0,Math.floor((Date.now()-new Date(createdAt).getTime())/1000)));updateAge();const t=setInterval(updateAge,1000);return()=>clearInterval(t)},[createdAt]);
  const tigerCancelSecondsRemaining=cancelAvailableAt?Math.max(0,Math.ceil((new Date(cancelAvailableAt).getTime()-Date.now())/1000)):Math.max(0,360-orderAgeSeconds);
